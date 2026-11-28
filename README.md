@@ -8,7 +8,7 @@ Aplicación web de tres capas para la gestión de citas médicas y reportes oper
 
 * **Josué David Fatule Escalona** — Backend (FastAPI), conexión a Neon y despliegue en Render
 * **Miguel Angel Maldonado Leal** — Frontend (React + Vite)
-* **[Nombre Integrante 3]** — Base de datos, consultas SQL de reportes y QA
+* **Johan Andres Mur Garrido** — Base de datos, consultas SQL de reportes y QA
 
 ---
 

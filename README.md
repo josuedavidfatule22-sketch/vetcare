@@ -1,4 +1,4 @@
-# VetCare — Sistema de Gestión de Citas Veterinarias (Equipo 2)
+    # VetCare — Sistema de Gestión de Citas Veterinarias (Equipo 2)
 
 Aplicación web de tres capas para la gestión de citas médicas y reportes operativos de la clínica veterinaria **VetCare**, desarrollada con **FastAPI**, **React + Vite** y **PostgreSQL 16 (Neon)** utilizando SQL escrito a mano y parametrizado (sin ORM).
 

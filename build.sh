@@ -3,6 +3,8 @@ set -o errexit
 
 pip install -r backend/requirements.txt
 
-cd frontend
-npm install
-npm run build
+if [ -f "frontend/package.json" ]; then
+  cd frontend
+  npm install
+  npm run build
+fi

@@ -1,50 +1,60 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-
-from app.db import close_pool, open_pool
-from app.routers import appointments, catalogs, reports
+from app.api.v1.router import api_router
+from app.core.config import settings
+from app.core.database import db
+from app.utils.errors import handle_pg_error
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
-    open_pool()
+async def lifespan(app: FastAPI):
+    db.open_pool()
     yield
-    close_pool()
+    db.close_pool()
 
 
-app = FastAPI(title="VetCare Appointments API", lifespan=lifespan)
+app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(catalogs.router)
-app.include_router(appointments.router)
-app.include_router(reports.router)
+app.include_router(api_router)
 
 
-@app.get("/api/health")
+@app.get("/api/health", tags=["Health"])
 def health_check():
-    return {"status": "ok"}
+    try:
+        with db.get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT COUNT(*) AS total FROM vetcare.appointments;")
+                row = cur.fetchone()
+                return {"status": "ok", "appointments_count": row["total"]}
+    except Exception as exc:
+        raise handle_pg_error(exc)
 
 
-DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
-if DIST_DIR.is_dir():
-    assets_dir = DIST_DIR / "assets"
-    if assets_dir.is_dir():
+# Servir el build de React en producción (Render) cuando exista vetcare/frontend/dist
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+if FRONTEND_DIST.exists():
+    assets_dir = FRONTEND_DIST / "assets"
+    if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
-    @app.get("/{full_path:path}")
+    @app.get("/{full_path:path}", include_in_schema=False)
     def serve_spa(full_path: str):
-        target = DIST_DIR / full_path
-        if full_path and target.is_file():
-            return FileResponse(target)
-        return FileResponse(DIST_DIR / "index.html")
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Ruta API no encontrada.")
+        file_path = FRONTEND_DIST / full_path
+        if full_path and file_path.is_file():
+            return FileResponse(file_path)
+        return FileResponse(FRONTEND_DIST / "index.html")

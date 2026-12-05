@@ -13,10 +13,7 @@ class CatalogRepository:
             WHERE T1.is_active = TRUE
             ORDER BY T1.name ASC;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return cur.fetchall()
+        return db.fetch_all(sql)
 
     @staticmethod
     def get_active_veterinarians() -> list[dict]:
@@ -29,7 +26,4 @@ class CatalogRepository:
             WHERE T1.is_active = TRUE
             ORDER BY T1.first_name ASC, T1.last_name ASC;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return cur.fetchall()
+        return db.fetch_all(sql)

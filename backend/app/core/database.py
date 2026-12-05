@@ -36,5 +36,28 @@ class DatabaseSingleton:
         with self._pool.connection() as conn:
             yield conn
 
+    def fetch_all(self, sql: str, params: Optional[tuple] = None) -> list[dict]:
+        """Ejecuta un SELECT y devuelve todas las filas como lista de diccionarios."""
+        with self.get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                return cur.fetchall()
+
+    def fetch_one(self, sql: str, params: Optional[tuple] = None) -> Optional[dict]:
+        """Ejecuta un SELECT y devuelve una sola fila (o None si no existe)."""
+        with self.get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                return cur.fetchone()
+
+    def execute_returning(self, sql: str, params: Optional[tuple] = None) -> Optional[dict]:
+        """Ejecuta INSERT/UPDATE/DELETE con RETURNING, hace commit y devuelve la fila."""
+        with self.get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                row = cur.fetchone()
+            conn.commit()
+            return row
+
 
 db = DatabaseSingleton()

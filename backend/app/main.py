@@ -33,11 +33,8 @@ app.include_router(api_router)
 @app.get("/api/health", tags=["Health"])
 def health_check():
     try:
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT COUNT(*) AS total FROM vetcare.appointments;")
-                row = cur.fetchone()
-                return {"status": "ok", "appointments_count": row["total"]}
+        row = db.fetch_one("SELECT COUNT(*) AS total FROM vetcare.appointments;")
+        return {"status": "ok", "appointments_count": row["total"]}
     except Exception as exc:
         raise handle_pg_error(exc)
 

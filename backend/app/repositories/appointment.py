@@ -44,11 +44,7 @@ class AppointmentRepository:
             search_term,
             search_term,
         )
-
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql, params)
-                return cur.fetchall()
+        return db.fetch_all(sql, params)
 
     @staticmethod
     def get_by_id(appointment_id: int) -> Optional[dict]:
@@ -71,10 +67,7 @@ class AppointmentRepository:
             JOIN vetcare.veterinarians T4 ON T4.id = T1.veterinarian_id
             WHERE T1.id = %s;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql, (appointment_id,))
-                return cur.fetchone()
+        return db.fetch_one(sql, (appointment_id,))
 
     @staticmethod
     def create(
@@ -96,12 +89,7 @@ class AppointmentRepository:
             reason.strip(),
             notes.strip() if notes else None,
         )
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql, params)
-                row = cur.fetchone()
-            conn.commit()
-            return row
+        return db.execute_returning(sql, params)
 
     @staticmethod
     def update(
@@ -130,12 +118,7 @@ class AppointmentRepository:
             notes.strip() if notes else None,
             appointment_id,
         )
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql, params)
-                row = cur.fetchone()
-            conn.commit()
-            return row
+        return db.execute_returning(sql, params)
 
     @staticmethod
     def update_status(appointment_id: int, new_status: str) -> Optional[dict]:
@@ -145,21 +128,13 @@ class AppointmentRepository:
             WHERE T1.id = %s AND T1.status = 'Programada'
             RETURNING T1.id, T1.status, T1.notes;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql, (new_status, appointment_id))
-                row = cur.fetchone()
-            conn.commit()
-            return row
+        return db.execute_returning(sql, (new_status, appointment_id))
 
     @staticmethod
     def get_status(appointment_id: int) -> Optional[str]:
         sql = "SELECT T1.status FROM vetcare.appointments T1 WHERE T1.id = %s;"
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql, (appointment_id,))
-                row = cur.fetchone()
-                return row["status"] if row else None
+        row = db.fetch_one(sql, (appointment_id,))
+        return row["status"] if row else None
 
     @staticmethod
     def delete(appointment_id: int) -> Optional[dict]:
@@ -168,9 +143,4 @@ class AppointmentRepository:
             WHERE T1.id = %s
             RETURNING T1.id;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql, (appointment_id,))
-                row = cur.fetchone()
-            conn.commit()
-            return row
+        return db.execute_returning(sql, (appointment_id,))

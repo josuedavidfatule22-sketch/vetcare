@@ -29,10 +29,10 @@ def report_appointments_by_veterinarian():
         raise handle_pg_error(exc)
 
 
-@router.get("/frequent-pets")
-def report_frequent_pets():
+@router.get("/frequent-clients")
+def report_frequent_clients():
     try:
-        return ReportRepository.get_frequent_pets()
+        return ReportRepository.get_frequent_clients()
     except Exception as exc:
         raise handle_pg_error(exc)
 

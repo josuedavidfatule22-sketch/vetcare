@@ -26,10 +26,7 @@ class ReportRepository:
             ORDER BY T1.scheduled_at DESC
             LIMIT 30;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return cur.fetchall()
+        return db.fetch_all(sql)
 
     @staticmethod
     def get_pets_without_appointments() -> list[dict]:
@@ -49,54 +46,51 @@ class ReportRepository:
             WHERE T5.id IS NULL
             ORDER BY T1.name;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return cur.fetchall()
+        return db.fetch_all(sql)
 
     @staticmethod
     def get_appointments_by_veterinarian() -> list[dict]:
-        """Reporte 3: Función agregada + GROUP BY (citas totales y por estado de cada veterinario)."""
+        """Reporte 3: Funciones agregadas + GROUP BY (citas atendidas por veterinario y total facturado en citas completadas)."""
         sql = """
             SELECT
                 T1.id AS veterinarian_id,
                 T1.first_name || ' ' || T1.last_name AS veterinarian_name,
                 T2.name AS specialty_name,
-                COUNT(T3.id) AS total_appointments,
-                COUNT(T3.id) FILTER (WHERE T3.status = 'Completada') AS completed_count,
-                COUNT(T3.id) FILTER (WHERE T3.status = 'Programada') AS scheduled_count,
-                COUNT(T3.id) FILTER (WHERE T3.status = 'Cancelada') AS cancelled_count
+                COUNT(DISTINCT T3.id) AS total_appointments,
+                COUNT(DISTINCT T3.id) FILTER (WHERE T3.status = 'Completada') AS completed_count,
+                COUNT(DISTINCT T3.id) FILTER (WHERE T3.status = 'Programada') AS scheduled_count,
+                COUNT(DISTINCT T3.id) FILTER (WHERE T3.status = 'Cancelada') AS cancelled_count,
+                COALESCE(SUM(T4.quantity * T4.unit_price), 0) AS total_billed
             FROM vetcare.veterinarians T1
             JOIN vetcare.specialties T2 ON T2.id = T1.specialty_id
             LEFT JOIN vetcare.appointments T3 ON T3.veterinarian_id = T1.id
+            LEFT JOIN vetcare.appointment_services T4
+                ON T4.appointment_id = T3.id
+                AND T3.status = 'Completada'
             GROUP BY T1.id, T1.first_name, T1.last_name, T2.name
-            ORDER BY total_appointments DESC;
+            ORDER BY total_billed DESC, total_appointments DESC;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return cur.fetchall()
+        return db.fetch_all(sql)
 
     @staticmethod
-    def get_frequent_pets() -> list[dict]:
-        """Reporte 4: GROUP BY + HAVING sin subconsultas (mascotas con 4 o más citas)."""
+    def get_frequent_clients() -> list[dict]:
+        """Reporte 4: GROUP BY + HAVING sin subconsultas (clientes con más de 3 citas completadas)."""
         sql = """
             SELECT
-                T1.id AS pet_id,
-                T1.name AS pet_name,
-                T2.first_name || ' ' || T2.last_name AS owner_name,
-                COUNT(T3.id) AS total_appointments
-            FROM vetcare.pets T1
-            JOIN vetcare.clients T2 ON T2.id = T1.client_id
-            JOIN vetcare.appointments T3 ON T3.pet_id = T1.id
-            GROUP BY T1.id, T1.name, T2.first_name, T2.last_name
-            HAVING COUNT(T3.id) >= 4
-            ORDER BY total_appointments DESC, T1.name;
+                T1.id AS client_id,
+                T1.first_name || ' ' || T1.last_name AS client_name,
+                T1.phone,
+                T1.email,
+                COUNT(T3.id) AS completed_appointments
+            FROM vetcare.clients T1
+            JOIN vetcare.pets T2 ON T2.client_id = T1.id
+            JOIN vetcare.appointments T3 ON T3.pet_id = T2.id
+            WHERE T3.status = 'Completada'
+            GROUP BY T1.id, T1.first_name, T1.last_name, T1.phone, T1.email
+            HAVING COUNT(T3.id) > 3
+            ORDER BY completed_appointments DESC, client_name ASC;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return cur.fetchall()
+        return db.fetch_all(sql)
 
     @staticmethod
     def get_high_value_appointments() -> list[dict]:
@@ -123,7 +117,4 @@ class ReportRepository:
             )
             ORDER BY total_billed DESC;
         """
-        with db.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql)
-                return cur.fetchall()
+        return db.fetch_all(sql)

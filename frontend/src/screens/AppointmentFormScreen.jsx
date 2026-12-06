@@ -85,7 +85,7 @@ function AppointmentFormScreen({ appointmentId, onClose }) {
         veterinarian_id: Number(veterinarianId),
         scheduled_at: date + 'T' + time + ':00', // "2026-12-18T11:00:00"
         reason: reason.trim(),
-        notes: notes.trim()
+        notes: notes.trim() || null // si está vacío se manda null (sin notas)
       }
 
       try {
@@ -153,6 +153,7 @@ function AppointmentFormScreen({ appointmentId, onClose }) {
           <input
             className="input"
             type="text"
+            maxLength={200}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Ej.: Vacunación anual"
@@ -162,7 +163,7 @@ function AppointmentFormScreen({ appointmentId, onClose }) {
 
         <div className="field">
           <label>Notas (opcional)</label>
-          <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <textarea className="input" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
 
         <div className="button-row">

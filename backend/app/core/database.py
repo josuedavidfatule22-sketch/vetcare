@@ -17,6 +17,7 @@ class DatabaseSingleton:
                 min_size=1,
                 max_size=5,
                 open=False,
+                check=ConnectionPool.check_connection,
                 kwargs={"row_factory": dict_row},
             )
         return cls._instance

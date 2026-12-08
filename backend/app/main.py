@@ -40,7 +40,7 @@ def health_check():
 
 
 # Servir el build de React en producción (Render) cuando exista vetcare/frontend/dist
-FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+FRONTEND_DIST = (Path(__file__).resolve().parents[2] / "frontend" / "dist").resolve()
 
 if FRONTEND_DIST.exists():
     assets_dir = FRONTEND_DIST / "assets"
@@ -51,7 +51,7 @@ if FRONTEND_DIST.exists():
     def serve_spa(full_path: str):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Ruta API no encontrada.")
-        file_path = FRONTEND_DIST / full_path
-        if full_path and file_path.is_file():
+        file_path = (FRONTEND_DIST / full_path).resolve()
+        if full_path and file_path.is_file() and file_path.is_relative_to(FRONTEND_DIST):
             return FileResponse(file_path)
         return FileResponse(FRONTEND_DIST / "index.html")

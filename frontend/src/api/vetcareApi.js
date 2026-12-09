@@ -27,7 +27,8 @@ const requestApi = async (path, method = 'GET', data = null) => {
 }
 
 // Una función por cada ruta del backend
-export const getAppointments = (search, status) => requestApi('/appointments?q=' + search + '&status=' + status)
+// encodeURIComponent convierte & # ? y espacios en texto seguro para la URL
+export const getAppointments = (search, status) => requestApi('/appointments?q=' + encodeURIComponent(search) + '&status=' + encodeURIComponent(status))
 export const getAppointment = (id) => requestApi('/appointments/' + id)
 export const createAppointment = (data) => requestApi('/appointments', 'POST', data)
 export const updateAppointment = (id, data) => requestApi('/appointments/' + id, 'PUT', data)

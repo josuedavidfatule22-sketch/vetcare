@@ -168,9 +168,9 @@ function AppointmentFormScreen({ appointmentId, onClose }) {
 
         <div className="button-row">
           <button type="submit" className="tape tape-green big" disabled={loading}>
-            {loading ? 'Guardando...' : 'Guardar'}
+            {loading ? 'Guardando...' : 'Guardar cita'}
           </button>
-          <button type="button" className="tape tape-white big" onClick={onClose}>
+          <button type="button" className="link-button" onClick={onClose}>
             Volver
           </button>
         </div>

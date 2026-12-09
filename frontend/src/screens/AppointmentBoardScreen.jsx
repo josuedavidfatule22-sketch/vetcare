@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { changeStatus, deleteAppointment, getAppointments } from '../api/vetcareApi.js'
 import { formatDate } from '../utils/format.js'
 
-const NOTES_PER_PAGE = 11 // cuántas notas se ven por página
+const NOTES_PER_PAGE = 12 // cuántas notas se ven por página
 
 // Color de la nota según el estado de la cita
 const NOTE_COLORS = { Programada: 'note-yellow', Completada: 'note-lilac', Cancelada: 'note-pink' }
@@ -15,6 +15,7 @@ function AppointmentBoardScreen({ onOpenForm }) {
   const [search, setSearch] = useState('') // lo que se escribe en el buscador
   const [status, setStatus] = useState('') // filtro: '' (todas), 'Programada', 'Completada' o 'Cancelada'
   const [page, setPage] = useState(1) // página que se está viendo
+  const [openMenu, setOpenMenu] = useState(null) // id de la cita con el menú ⋮ abierto (null = ninguno)
 
   // Pide las citas al backend y las guarda
   const loadAppointments = async () => {
@@ -35,6 +36,7 @@ function AppointmentBoardScreen({ onOpenForm }) {
 
   // Botones Completar y Cancelar: preguntan y cambian el estado de la cita
   const handleChangeStatus = async (appointment, newStatus) => {
+    setOpenMenu(null)
     const accepted = window.confirm('¿Marcar la cita de ' + appointment.pet_name + ' como ' + newStatus + '?')
     if (!accepted) {
       return
@@ -48,8 +50,9 @@ function AppointmentBoardScreen({ onOpenForm }) {
     }
   }
 
-  // Botón Eliminar: pregunta y borra la cita
+  // Opción Eliminar: pregunta y borra la cita
   const handleDelete = async (appointment) => {
+    setOpenMenu(null)
     const accepted = window.confirm('¿Eliminar la cita de ' + appointment.pet_name + '? No se puede deshacer.')
     if (!accepted) {
       return
@@ -63,6 +66,17 @@ function AppointmentBoardScreen({ onOpenForm }) {
     }
   }
 
+  // Botón ⋮: abre el menú de esa cita, o lo cierra si ya estaba abierto
+  const toggleMenu = (id) => {
+    setOpenMenu(openMenu === id ? null : id)
+  }
+
+  // Cambia de página y sube al inicio de la lista
+  const goToPage = (newPage) => {
+    setPage(newPage)
+    window.scrollTo(0, 0)
+  }
+
   // Páginas: de todas las citas, solo se muestran las de la página actual
   const totalPages = Math.max(1, Math.ceil(appointments.length / NOTES_PER_PAGE))
   const notesOnPage = appointments.slice((page - 1) * NOTES_PER_PAGE, page * NOTES_PER_PAGE)
@@ -71,6 +85,9 @@ function AppointmentBoardScreen({ onOpenForm }) {
     <main>
       <div className="page-header">
         <h1>Tablero de citas</h1>
+        <button className="main-button" onClick={() => onOpenForm(null)}>
+          + Nueva cita
+        </button>
         <input
           className="search-box"
           type="search"
@@ -80,7 +97,7 @@ function AppointmentBoardScreen({ onOpenForm }) {
         />
       </div>
 
-      {/* Filtros por estado + cambio de página */}
+      {/* Filtros por estado */}
       <div className="filters">
         Estado:
         <button className={status === '' ? 'filter active' : 'filter'} onClick={() => setStatus('')}>
@@ -95,17 +112,7 @@ function AppointmentBoardScreen({ onOpenForm }) {
         <button className={status === 'Cancelada' ? 'filter active' : 'filter'} onClick={() => setStatus('Cancelada')}>
           Canceladas
         </button>
-
-        <span className="pagination">
-          {appointments.length} citas ·
-          <button className="tape tape-white" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Anterior
-          </button>
-          Página {page} de {totalPages}
-          <button className="tape tape-white" disabled={page === totalPages} onClick={() => setPage(page + 1)}>
-            Siguiente
-          </button>
-        </span>
+        <span className="total">{appointments.length} citas</span>
       </div>
 
       {serverError && (
@@ -116,16 +123,12 @@ function AppointmentBoardScreen({ onOpenForm }) {
       )}
 
       <div className="notes-grid">
-        <button className="new-note" onClick={() => onOpenForm(null)}>
-          + Nueva cita
-        </button>
-
         {/* Una nota por cada cita de esta página */}
         {notesOnPage.map((appointment) => (
           <article key={appointment.id} className={'sticky-note ' + NOTE_COLORS[appointment.status]}>
             <span className="note-id">#{appointment.id}</span>
-            <span className="note-date">{formatDate(appointment.scheduled_at)}</span>
             <h3>{appointment.pet_name}</h3>
+            <span className="note-date">{formatDate(appointment.scheduled_at)}</span>
             <p className="note-reason">{appointment.reason}</p>
             <p className="note-details">
               Dueño: {appointment.owner_name}
@@ -139,26 +142,42 @@ function AppointmentBoardScreen({ onOpenForm }) {
             )}
 
             <div className="note-buttons">
-              {/* Completar y Cancelar solo salen si la cita está programada */}
+              {/* Completar solo sale si la cita está programada */}
               {appointment.status === 'Programada' && (
                 <button className="tape tape-green" onClick={() => handleChangeStatus(appointment, 'Completada')}>
                   Completar
                 </button>
               )}
-              {appointment.status === 'Programada' && (
-                <button className="tape tape-orange" onClick={() => handleChangeStatus(appointment, 'Cancelada')}>
-                  Cancelar
-                </button>
-              )}
-              <button className="tape tape-lilac" onClick={() => onOpenForm(appointment.id)}>
+              <button className="tape tape-white" onClick={() => onOpenForm(appointment.id)}>
                 Editar
               </button>
-              <button className="tape tape-pink" onClick={() => handleDelete(appointment)}>
-                Eliminar
+              <button className="menu-button" onClick={() => toggleMenu(appointment.id)} title="Más opciones">
+                ⋮
               </button>
+
+              {/* Menú ⋮ con Cancelar (solo si está programada) y Eliminar */}
+              {openMenu === appointment.id && (
+                <div className="note-menu">
+                  {appointment.status === 'Programada' && (
+                    <button onClick={() => handleChangeStatus(appointment, 'Cancelada')}>Cancelar cita</button>
+                  )}
+                  <button className="danger" onClick={() => handleDelete(appointment)}>Eliminar</button>
+                </div>
+              )}
             </div>
           </article>
         ))}
+      </div>
+
+      {/* Cambio de página al final de la lista */}
+      <div className="pagination">
+        <button className="tape tape-white" disabled={page === 1} onClick={() => goToPage(page - 1)}>
+          Anterior
+        </button>
+        Página {page} de {totalPages}
+        <button className="tape tape-white" disabled={page === totalPages} onClick={() => goToPage(page + 1)}>
+          Siguiente
+        </button>
       </div>
     </main>
   )

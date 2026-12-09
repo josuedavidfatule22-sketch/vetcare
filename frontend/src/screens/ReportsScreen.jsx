@@ -8,7 +8,7 @@ import { formatDate, formatMoney } from '../utils/format.js'
 const REPORTS = [
   {
     name: 'appointments-by-veterinarian',
-    title: '3 · Citas por veterinario',
+    title: 'Citas por veterinario',
     color: 'note-yellow',
     wide: true,
     columns: {
@@ -23,7 +23,7 @@ const REPORTS = [
   },
   {
     name: 'frequent-clients',
-    title: '4 · Clientes frecuentes',
+    title: 'Clientes frecuentes',
     color: 'note-lilac',
     columns: {
       client_name: 'Cliente',
@@ -33,7 +33,7 @@ const REPORTS = [
   },
   {
     name: 'pets-without-appointments',
-    title: '2 · Mascotas sin citas',
+    title: 'Mascotas sin citas',
     color: 'note-pink',
     columns: {
       pet_name: 'Mascota',
@@ -44,7 +44,7 @@ const REPORTS = [
   },
   {
     name: 'high-value-appointments',
-    title: '5 · Citas de mayor valor',
+    title: 'Citas de mayor valor',
     color: 'note-yellow',
     columns: {
       appointment_id: '#',
@@ -56,7 +56,7 @@ const REPORTS = [
   },
   {
     name: 'appointments-detail',
-    title: '1 · Detalle de las últimas 30 citas',
+    title: 'Detalle de las últimas 30 citas',
     color: 'note-lilac',
     wide: true,
     columns: {
